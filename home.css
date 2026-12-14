@@ -1,0 +1,134 @@
+#home {scroll-margin-top:104px}
+.hero {
+  grid-template-columns: minmax(0, 43fr) minmax(0, 57fr);
+  gap: clamp(32px, 5.2vh, 56px) clamp(32px, 4vw, 60px);
+  padding-block: clamp(38px, 6.5vh, 70px) 0;
+  border-bottom: none;
+}
+.hero-copy { min-width: 0 }
+.hero-description { text-wrap: balance }
+.life-cover {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: clamp(410px, 33vw, 492px);
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 12px;
+  color: white;
+  background: #354036;
+}
+.life-cover img, .life-cover::after {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  object-position: 39% center;
+  z-index:-2;
+}
+.life-cover::after {
+  content:"";
+  z-index:-1;
+  background:linear-gradient(to top,rgba(9,19,17,.82),rgba(8,20,22,.38) 19%,transparent 40%);
+}
+.life-caption,.life-invite {display:flex;align-items:center}
+.life-caption {
+  position:absolute;
+  inset:auto 0 0;
+  justify-content:space-between;
+  gap:8px;
+  padding:clamp(22px,2.4vw,36px);
+}
+.life-title {font:400 clamp(30px,2.75vw,44px)/1.2 "Songti SC",Georgia,serif;letter-spacing:.045em}
+html[lang=en] .life-title {letter-spacing:-.03em}
+.life-invite {font-size:15px;gap:14px;letter-spacing:.025em}
+.life-go {
+  width:44px;
+  height:44px;
+  border:1px solid #fffc;
+  border-radius:50%;
+  display:grid;
+  place-items:center;
+  font-size:22px;
+  line-height:1;
+}
+.life-cover:is(:hover,:focus-visible) .life-go {background:white;color:#243e34}
+.focus-links {
+  grid-column:1/-1;
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  border-block:1px solid var(--line);
+  padding:24px 0;
+}
+.focus-links a {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:8px 16px;
+  padding:2px clamp(22px,3.3vw,50px) 2px 0;
+}
+.focus-links a+a {padding-right:0;padding-left:clamp(22px,3.3vw,50px);border-left:1px solid var(--line)}
+.focus-links a span:first-child {color:var(--green);font-size:13px;letter-spacing:.08em}
+.focus-links strong {font-weight:500;line-height:1.4;font-size:clamp(17px,1.45vw,21px);text-wrap:balance}
+.jump {grid-area:1/2/3/3;font:24px/1 var(--sans);color:var(--green)}
+.focus-links a:hover strong {color:var(--green)}
+@media (prefers-reduced-motion:no-preference) {
+  .life-cover img {transition:transform .8s cubic-bezier(.18,.6,.23,1)}
+  .life-go,.jump {transition:all .22s ease-out}
+  .life-cover:hover img {transform:scale(1.04)}
+  .focus-links a:hover .jump {transform:translate(3px,-3px)}
+}
+@media(min-width:761px) and (max-width:1100px) {
+  .hero {grid-template-columns:minmax(0,47fr) minmax(0,53fr);gap:34px 26px}
+  .hero h1 {font-size:clamp(56px,6.7vw,72px)}
+  .hero .name-zh {margin-left:14px}
+  .hero .hero-description {font-size:15px}
+  .hero .hero-actions {gap:20px}
+  .hero .hero-actions .button {gap:14px}
+  html[lang=zh-CN] .hero h2 {font-size:clamp(32px,3.6vw,38px)}
+  html[lang=en] .hero h2 {font-size:clamp(27px,3vw,34px)}
+  .life-invite {font-size:14px;gap:10px}
+  .life-go {width:38px;height:38px}
+}
+@media(min-width:761px) and (max-height:800px) {
+  .hero {padding-top:34px;row-gap:32px}
+  .life-cover {min-height:clamp(376px,54vh,428px)}
+  .focus-links {padding-block:18px}
+  .hero .eyebrow {margin-bottom:20px}
+  .hero h1,.hero h2 {margin-bottom:18px}
+  .hero-actions {margin-top:24px}
+}
+@media(max-width:760px) {
+  .hero {grid-template-columns:minmax(0,1fr);gap:26px;padding-top:30px;padding-inline:clamp(18px,4.5vw,32px)}
+  .hero h1 {font-size:clamp(52px,15vw,70px);margin-bottom:15px}
+  .eyebrow {margin-bottom:18px;font-size:12px}
+  html[lang=zh-CN] .hero h2,html[lang=en] .hero h2 {font-size:clamp(26px,7.3vw,33px);margin-bottom:15px}
+  .hero .hero-description {font-size:clamp(14px,3.8vw,16px);text-wrap:balance;line-height:1.75}
+  .hero .hero-actions {margin-top:21px}
+  .life-cover {min-height:0;height:auto;aspect-ratio:1.56;max-height:40svh;border-radius:9px}
+  .life-caption {padding:clamp(16px,4.5vw,24px)}
+  .life-title {font-size:clamp(24px,6.6vw,32px)}
+  .life-invite {font-size:13px;gap:8px}
+  .life-go {width:34px;height:34px;font-size:17px}
+  .focus-links {grid-template-columns:100%;padding:0}
+  .focus-links a,.focus-links a+a {padding:16px 0;border-left:0;gap:5px 12px}
+  .focus-links a+a {border-top:1px solid var(--line)}
+  .focus-links strong {font-size:16px}
+  .focus-links a span:first-child {font-size:12px}
+}
+@media(max-width:760px) and (max-height:735px) {
+  .hero {padding-top:20px;gap:20px}
+  .hero h1 {font-size:50px;letter-spacing:-.05em;margin-bottom:12px}
+  html[lang=zh-CN] .hero h2,html[lang=en] .hero h2 {font-size:25px;margin-bottom:12px}
+  .hero .eyebrow {margin-bottom:12px;font-size:11px;letter-spacing:.07em}
+  .hero .hero-actions {margin-top:16px}
+  .life-cover {max-height:clamp(152px,30svh,212px)}
+}
+@media(max-width:760px) and (max-height:610px) {
+  .hero {padding-top:13px;gap:14px}
+  .hero .eyebrow {letter-spacing:0;margin-bottom:10px}
+  .hero .hero-description {font-size:13px;line-height:1.55}
+  .life-cover {max-height:138px}
+}
