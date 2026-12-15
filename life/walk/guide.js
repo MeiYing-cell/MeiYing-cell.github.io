@@ -303,8 +303,8 @@ export function guide({ player, keys, stick, visit, canvas, small, tr, en }) {
     if (looking?.id !== e.pointerId) return;
     looking.travel += Math.hypot(e.clientX - looking.x, e.clientY - looking.y);
     const rate = 2.15 / Math.min(750, innerHeight, innerWidth);
-    player.heading -= (e.clientX - looking.x) * rate;
-    player.pitch = clamp(player.pitch + (e.clientY - looking.y) * rate, -1.15, 1.21);
+    player.heading += (e.clientX - looking.x) * rate;
+    player.pitch = clamp(player.pitch - (e.clientY - looking.y) * rate, -1.15, 1.21);
     looking.x = e.clientX;
     looking.y = e.clientY;
   };

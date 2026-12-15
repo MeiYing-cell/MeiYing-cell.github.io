@@ -162,7 +162,7 @@
           retry.focus({ preventScroll: true });
         }
         document.addEventListener('coast-failure', (e) => unavailable(e.detail));
-        import('./walk.js').catch(() => unavailable('assets'));
+        import('./walk.js?v=2').catch(() => unavailable('assets'));
       })();
     </script>
   </body>
