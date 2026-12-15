@@ -47,3 +47,7 @@ html[lang=en] #place{letter-spacing:-.035em}
   #gallery button {flex-direction:column;align-items:stretch;padding:6px 0 7px;font-size:13px;gap:5px}
   #gallery img {width:100%;aspect-ratio:2}
 }
+#walk{position:absolute;top:clamp(16px,3vw,36px);right:clamp(16px,3vw,36px);display:flex;align-items:center;gap:10px;min-height:46px;padding:0 18px;color:#193426;background:#fffdf2f5;border-radius:30px;font-size:15px;font-weight:550;box-shadow:0 4px 17px #1b151422}
+#walk:hover{background:#fff}
+#walk:focus-visible{outline:3px solid #7bc38e;outline-offset:4px}
+@media(max-width:530px){#walk{min-height:44px;font-size:14px;padding:0 14px}}

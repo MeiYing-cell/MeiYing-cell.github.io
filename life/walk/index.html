@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#172c32" />
+    <meta name="robots" content="noindex" />
+    <title>海岸漫步 · 理想生活</title>
+    <link rel="icon" href="../../favicon.svg" />
+    <link rel="stylesheet" href="walk.css" />
+    <link rel="modulepreload" href="vendor/three.module.min.js" />
+    <link rel="modulepreload" href="light.js" />
+    <link rel="modulepreload" href="house.js" />
+  </head>
+  <body class="starting">
+    <canvas id="world" tabindex="0" aria-label="三维海岸"></canvas>
+    <header>
+      <a class="back" href="../" title="理想生活" aria-label="理想生活"
+        ><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7" /></svg
+      ></a>
+      <div class="location">
+        <span id="series">理想生活</span>
+        <h1 id="place">草坡小径</h1>
+      </div>
+      <nav>
+        <button id="sound" aria-label="海浪声" title="海浪声" aria-pressed="false">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 9h4l5-4v14l-5-4H3z" />
+            <path class="mute" d="m16 10 5 5m0-5-5 5" />
+            <path class="on" d="M16 8q3.5 4 0 8m3-11q6 7 0 14" />
+          </svg>
+        </button>
+        <button id="map" aria-label="地图" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zm6-3v15m6-12v15" /></svg
+          ><span>地图</span>
+        </button>
+        <button id="full" aria-label="全屏" title="全屏">
+          <svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5" /></svg>
+        </button>
+      </nav>
+    </header>
+    <div id="pad" aria-hidden="true"><div></div></div>
+    <div id="hint"></div>
+    <button id="sit" hidden></button>
+    <dialog id="chart" aria-labelledby="mapTitle">
+      <div class="chart-head">
+        <h2 id="mapTitle">海岸地图</h2>
+        <button id="close" aria-label="关闭">
+          <svg viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5" /></svg>
+        </button>
+      </div>
+      <div id="plan"><canvas width="1020" height="504"></canvas></div>
+      <div id="stops"></div>
+      <small></small>
+    </dialog>
+    <section id="loading" aria-labelledby="welcome">
+      <img class="backdrop" crossorigin="anonymous" fetchpriority="high" alt="" src="../shot0.webp" />
+      <div class="arrival">
+        <p id="collection">理想生活</p>
+        <h2 id="welcome">日落海岸</h2>
+        <progress id="progress" aria-label="载入进度" max="100" value="2"></progress>
+        <div id="status" role="status">正在准备海岸漫步</div>
+        <div class="actions">
+          <button hidden id="retry">重试</button>
+          <button hidden id="lighter">切换轻量模式</button>
+          <a href="../">返回图集</a>
+        </div>
+      </div>
+    </section>
+    <script>
+      // This small shell must work even when a nested module fails to load.
+      (() => {
+        const el = (id) => document.getElementById(id);
+        let english = false;
+        try {
+          english = localStorage.getItem('bz-language-v2') === 'en';
+        } catch {}
+        const tr = (zh, en) => (english ? en : zh);
+        document.documentElement.lang = tr('zh-CN', 'en');
+        document.title = tr('海岸漫步 · 理想生活', 'Coastal walk · Ideal Life');
+        const loading = el('loading'),
+          meter = el('progress'),
+          status = el('status');
+        const retry = el('retry'),
+          lighter = el('lighter');
+        el('collection').textContent = tr('理想生活', 'Ideal Life');
+        el('welcome').textContent = tr('日落海岸', 'Sunset Coast');
+        meter.setAttribute('aria-label', tr('载入进度', 'Loading progress'));
+        status.textContent = tr('正在准备海岸漫步', 'Preparing the walk');
+        loading.querySelector('a').textContent = tr('返回图集', 'Back to gallery');
+        retry.textContent = tr('重试', 'Try again');
+        lighter.textContent = tr('切换轻量模式', 'Use lighter graphics');
+        retry.onclick = () => location.reload();
+        const url = new URL(location.href);
+        lighter.onclick = () => {
+          url.searchParams.set('quality', 'lite');
+          location.replace(url.href);
+        };
+        let lite = url.searchParams.get('quality') === 'lite',
+          failed = false;
+        const slow = setTimeout(() => {
+          if (!lite) lighter.hidden = false;
+        }, 4500);
+        const stalled = setTimeout(() => {
+          retry.hidden = false;
+          status.textContent = tr(
+            '加载时间较长，可以继续等待或重试。',
+            'Still loading. You can wait or try again.'
+          );
+        }, 24000);
+        function clearTimers() {
+          clearTimeout(slow);
+          clearTimeout(stalled);
+        }
+        document.addEventListener('coast-progress', ({ detail }) => {
+          if (failed) return;
+          lite = detail.lite;
+          if (lite) lighter.hidden = true;
+          const stages = {
+            assets: [7 + (72 * detail.loaded) / detail.total, tr('正在载入海岸', 'Loading the coast')],
+            build: [83, tr('正在生成树林与房屋', 'Building the woodlands and house')],
+            shaders: [94, tr('正在准备光影', 'Preparing the light')],
+          };
+          const [value, label] = stages[detail.stage];
+          meter.value = value;
+          status.textContent = label + (lite ? tr(' · 轻量模式', ' · Lite') : '');
+        });
+        document.addEventListener('coast-ready', () => {
+          if (failed) return;
+          clearTimers();
+          loading.hidden = true;
+          document.body.classList.remove('starting');
+          el('world').focus({ preventScroll: true });
+        });
+        function unavailable(reason) {
+          clearTimers();
+          failed = true;
+          const messages = {
+            webgl: tr(
+              '浏览器无法启动 WebGL。你仍可以浏览海岸图集。',
+              'WebGL is unavailable. You can still visit the gallery.'
+            ),
+            assets: tr(
+              '未能载入全部场景文件，请检查网络或重试。',
+              'Some scene files could not load. Check your connection or try again.'
+            ),
+            lost: tr(
+              '图形连接已中断。恢复后将重新打开海岸。',
+              'Graphics interrupted. The walk will reopen when the connection returns.'
+            ),
+            renderer: tr(
+              '场景未能绘制，请重试或返回图集。',
+              'Unable to draw the scene. Retry or return to the gallery.'
+            ),
+          };
+          loading.hidden = false;
+          document.body.classList.add('starting');
+          meter.hidden = true;
+          retry.hidden = false;
+          lighter.hidden = lite || reason === 'webgl';
+          status.textContent = messages[reason] || messages.assets;
+          retry.focus({ preventScroll: true });
+        }
+        document.addEventListener('coast-failure', (e) => unavailable(e.detail));
+        import('./walk.js').catch(() => unavailable('assets'));
+      })();
+    </script>
+  </body>
+</html>

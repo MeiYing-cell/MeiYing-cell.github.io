@@ -65,6 +65,7 @@ function paint(){
   document.querySelector('nav').ariaLabel=english?'Main navigation':'主导航';
   document.querySelectorAll('nav a[data-i18n]').forEach(a=>a.textContent=labels[a.dataset.i18n][english?1:0]);
   document.querySelector('.landscape').ariaLabel=english?'Ideal life concepts':'理想生活概念图';
+  if(el('walk'))el('walk').querySelector('span').textContent=english?'Explore in 3D':'进入 3D 漫步';
   el('chapter').textContent=english?'Ideal Life':'理想生活';
   el('kind').textContent=english?'Concept art':'概念图';
   el('prev').ariaLabel=english?'Previous scene':'上一张';
@@ -86,7 +87,7 @@ document.addEventListener('keydown',e=>{
 });
 let start;
 const area=document.querySelector('.landscape');
-area.addEventListener('touchstart',e=>{start=e.touches.length===1&&!e.target.closest('button')?e.touches[0]:null},{passive:true});
+area.addEventListener('touchstart',e=>{start=e.touches.length===1&&!e.target.closest('button,a')?e.touches[0]:null},{passive:true});
 area.addEventListener('touchcancel',()=>{start=null},{passive:true});
 area.addEventListener('touchend',e=>{
   if(!start)return;
