@@ -40,7 +40,7 @@
       </nav>
     </header>
     <div id="pad" aria-hidden="true"><div></div></div>
-    <div id="hint"></div>
+    <div id="hint" role="status"></div>
     <button id="sit" hidden></button>
     <dialog id="chart" aria-labelledby="mapTitle">
       <div class="chart-head">
@@ -162,7 +162,7 @@
           retry.focus({ preventScroll: true });
         }
         document.addEventListener('coast-failure', (e) => unavailable(e.detail));
-        import('./walk.js?v=2').catch(() => unavailable('assets'));
+        import('./walk.js?v=3').catch(() => unavailable('assets'));
       })();
     </script>
   </body>

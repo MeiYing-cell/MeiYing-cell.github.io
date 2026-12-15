@@ -8,7 +8,7 @@ import { dunes, pines } from './grass.js';
 import { house } from './house.js';
 import { footprints } from './prints.js';
 import { bakeSun, tidalMirror, finishFrame } from './passes.js';
-import { guide } from './guide.js?v=2';
+import { guide } from './guide.js?v=3';
 const $ = (id) => document.getElementById(id);
 const canvas = $('world'),
   small = matchMedia('(any-pointer:coarse)').matches;

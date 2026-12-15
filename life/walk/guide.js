@@ -140,12 +140,14 @@ export function guide({ player, keys, stick, visit, canvas, small, tr, en }) {
   $('series').textContent = tr('理想生活', 'Ideal Life');
   $('map').querySelector('span').textContent = tr('地图', 'Map');
   panel.querySelector('h2').textContent = tr('海岸地图', 'Coastal map');
+  const canLock = typeof canvas.requestPointerLock === 'function';
+  const locked = () => document.pointerLockElement === canvas;
+  const drag = tr('拖动转向', 'Drag to look');
+  const mouse = canLock ? tr('点击画面用鼠标转向', 'Click to look around') : drag;
   const controls = small
     ? tr('左手移动 · 拖动画面转向', 'Joystick to move · Drag to look')
-    : tr(
-        'W A S D  移动　·　拖动转向　·　Shift 快走　·　M 地图',
-        'WASD to move · Drag to look · Shift to walk faster · M for map'
-      );
+    : mouse + tr(' · WASD 移动 · Shift 快走 · M 地图', ' · WASD to move · Shift to walk faster · M for map');
+  const unlock = tr('Esc 释放鼠标', 'Esc to release the mouse');
   panel.querySelector('small').textContent =
     tr(
       '点选地点直接前往。橙色箭头标记你的位置和朝向。',
@@ -153,17 +155,26 @@ export function guide({ player, keys, stick, visit, canvas, small, tr, en }) {
     ) +
     '  ' +
     controls +
-    tr('。轻点画面或按 H 隐藏和恢复界面。', ' · Tap the scene or press H to toggle the controls.');
-  $('hint').textContent = controls;
-  if (small) $('hint').style.whiteSpace = 'normal';
+    (small
+      ? tr('。轻点画面隐藏或恢复界面。', ' · Tap the scene to toggle the controls.')
+      : (canLock ? ' · ' + unlock : '') + tr(' · H 隐藏或恢复界面', ' · H to toggle the controls'));
+  const hint = $('hint');
+  if (small) hint.style.whiteSpace = 'normal';
+  let hintTimer;
   function dismiss() {
-    $('hint').classList.add('fade');
+    hint.classList.add('fade');
   }
-  setTimeout(dismiss, 8000);
+  function showHint(text, duration = 4000) {
+    clearTimeout(hintTimer);
+    hint.textContent = text;
+    hint.classList.remove('fade');
+    hintTimer = setTimeout(dismiss, duration);
+  }
+  showHint(controls, 8000);
   function title(el, label) {
     el.title = el.ariaLabel = label;
   }
-  title(canvas, tr('拖动转向 · 用 WASD 移动', 'Drag to look · Move with WASD'));
+  title(canvas, small ? controls : canLock ? mouse + ' · ' + unlock : drag);
   title(document.querySelector('.back'), tr('返回理想生活图集', 'Return to Ideal Life'));
   title($('map'), tr('海岸地图', 'Coastal map'));
   title($('close'), tr('关闭地图', 'Close map'));
@@ -257,7 +268,9 @@ export function guide({ player, keys, stick, visit, canvas, small, tr, en }) {
     keys.clear();
     release();
     looking = null;
+    if (locked()) document.exitPointerLock();
   }
+  document.addEventListener('coast-failure', clear);
   window.addEventListener('blur', clear);
   window.addEventListener('pagehide', () => {
     clear();
@@ -282,6 +295,7 @@ export function guide({ player, keys, stick, visit, canvas, small, tr, en }) {
       return;
     }
     if (e.code === 'Escape') scenery(false);
+    if (locked() && (e.code === 'Escape' || e.code === 'Tab')) clear();
     if (e.code === 'KeyF' && !e.repeat && !$('sit').hidden) {
       $('sit').click();
       return;
@@ -289,27 +303,63 @@ export function guide({ player, keys, stick, visit, canvas, small, tr, en }) {
     if (/^(Key[WASDQE]|ShiftLeft|ShiftRight|Arrow(Up|Down|Left|Right))$/.test(e.code)) {
       e.preventDefault();
       keys.add(e.code);
-      dismiss();
+      if (!locked()) dismiss();
     }
   });
   window.addEventListener('keyup', (e) => keys.delete(e.code));
+  function turn(dx, dy) {
+    const rate = 2.15 / Math.min(750, innerHeight, innerWidth);
+    player.heading += dx * rate;
+    player.pitch = clamp(player.pitch - dy * rate, -1.15, 1.21);
+  }
+  function lockFailed() {
+    if (!locked() && !panel.open)
+      showHint(tr('未能锁定鼠标，按住左键拖动转向', 'Mouse capture unavailable. Drag to look.'));
+  }
+  document.addEventListener('pointerlockerror', lockFailed);
+  document.addEventListener('pointerlockchange', () => {
+    looking = null;
+    if (locked()) {
+      if (panel.open || document.hidden || !$('loading').hidden) {
+        document.exitPointerLock();
+        return;
+      }
+      canvas.focus();
+      showHint(unlock + tr(' · M 地图 · H 隐藏界面', ' · M for map · H to hide controls'));
+    } else {
+      keys.clear();
+      scenery(false);
+      if (!panel.open) showHint(mouse, 2500);
+    }
+  });
+  // Locked mouse coordinates stay fixed. Only relative motion changes the view.
+  document.addEventListener('mousemove', (e) => {
+    if (locked() && !panel.open) turn(e.movementX, e.movementY);
+  });
   canvas.onpointerdown = (e) => {
-    if (looking || e.button !== 0) return;
+    if (locked() || looking || e.button !== 0) return;
     canvas.setPointerCapture(e.pointerId);
     looking = { id: e.pointerId, x: e.clientX, y: e.clientY, travel: 0 };
     dismiss();
   };
   canvas.onpointermove = (e) => {
-    if (looking?.id !== e.pointerId) return;
-    looking.travel += Math.hypot(e.clientX - looking.x, e.clientY - looking.y);
-    const rate = 2.15 / Math.min(750, innerHeight, innerWidth);
-    player.heading += (e.clientX - looking.x) * rate;
-    player.pitch = clamp(player.pitch - (e.clientY - looking.y) * rate, -1.15, 1.21);
+    if (locked() || looking?.id !== e.pointerId) return;
+    const dx = e.clientX - looking.x,
+      dy = e.clientY - looking.y;
+    looking.travel += Math.hypot(dx, dy);
+    turn(dx, dy);
     looking.x = e.clientX;
     looking.y = e.clientY;
   };
-  canvas.onpointerup = (e) => {
-    if (e.pointerId === looking?.id && looking.travel < 4 && walking == null) toggleScenery();
+  canvas.onpointerup = async (e) => {
+    if (e.pointerId !== looking?.id || looking.travel >= 4 || walking != null) return;
+    if (e.pointerType !== 'mouse') return toggleScenery();
+    if (!canLock) return showHint(drag);
+    try {
+      await canvas.requestPointerLock();
+    } catch {
+      lockFailed();
+    }
   };
   canvas.onlostpointercapture = (e) => {
     if (e.pointerId === looking?.id) looking = null;
@@ -342,7 +392,8 @@ export function guide({ player, keys, stick, visit, canvas, small, tr, en }) {
     const sit = $('sit');
     if (canSit) {
       dismiss();
-      const label = seated ? tr('起身', 'Stand up') : tr('坐下看海', 'Sit by the sea');
+      const action = seated ? tr('起身', 'Stand up') : tr('坐下看海', 'Sit by the sea');
+      const label = locked() ? 'F · ' + action : action;
       if (sit.textContent !== label) sit.textContent = label;
     }
     sit.hidden = !canSit;
