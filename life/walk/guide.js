@@ -133,20 +133,73 @@ function chart(canvas, player) {
   ctx.fill();
   ctx.restore();
 }
+function controlList(list, touch, canLock, tr) {
+  function row(label, input) {
+    const term = document.createElement('dt');
+    const detail = document.createElement('dd');
+    term.textContent = label;
+    if (Array.isArray(input)) {
+      for (const key of input) {
+        const cap = document.createElement('kbd');
+        cap.textContent = key;
+        detail.append(cap);
+      }
+    } else detail.textContent = input;
+    list.append(term, detail);
+  }
+  if (touch) {
+    row(tr('移动', 'Move'), tr('左侧摇杆', 'Left joystick'));
+    row(tr('转动视角', 'Look around'), tr('拖动画面', 'Drag the scene'));
+    row(tr('前往其他地点', 'Travel'), tr('轻点地图', 'Tap the map'));
+    row(tr('坐下看海', 'Sit by the sea'), tr('轻点平岩上的提示', 'Tap Sit at Sunset rock'));
+    row(tr('隐藏或恢复界面', 'Toggle controls'), tr('轻点画面', 'Tap the scene'));
+    return;
+  }
+  row(tr('移动', 'Move'), ['W', 'A', 'S', 'D']);
+  row(tr('快走', 'Walk faster'), ['Shift']);
+  if (canLock) {
+    row(tr('鼠标自由转向', 'Mouse look'), tr('单击画面', 'Click the scene'));
+    row(tr('释放鼠标', 'Release mouse'), ['Esc']);
+  } else row(tr('转动视角', 'Look around'), tr('按住左键拖动', 'Click and drag'));
+  row(tr('低头 / 抬头', 'Look down / up'), ['Q', 'E']);
+  row(tr('打开地图', 'Open map'), ['M']);
+  row(tr('在平岩坐下 / 起身', 'Sit at Sunset rock'), ['F']);
+  row(tr('隐藏或恢复界面', 'Toggle controls'), ['H']);
+  row(tr('展开或收起指南', 'Toggle guide'), ['?']);
+}
 export function guide({ player, keys, stick, visit, canvas, small, tr, en }) {
   const $ = (id) => document.getElementById(id),
     panel = $('chart'),
+    help = $('help'),
+    controlsPanel = $('controls'),
     pad = $('pad');
   $('series').textContent = tr('理想生活', 'Ideal Life');
   $('map').querySelector('span').textContent = tr('地图', 'Map');
   panel.querySelector('h2').textContent = tr('海岸地图', 'Coastal map');
   const canLock = typeof canvas.requestPointerLock === 'function';
   const locked = () => document.pointerLockElement === canvas;
+  const helpTitle = tr('操作指南', 'Controls');
+  $('controlsTitle').textContent = helpTitle;
+  help.querySelector('span').textContent = tr('操作', 'Controls');
+  title(help, helpTitle);
+  title($('closeHelp'), tr('关闭操作指南', 'Close controls'));
+  controlList(controlsPanel.querySelector('dl'), small, canLock, tr);
+  function showControls(open) {
+    if (open) {
+      scenery(false);
+      dismiss();
+    } else if (controlsPanel.contains(document.activeElement)) help.focus({ preventScroll: true });
+    controlsPanel.hidden = !open;
+    if (open) controlsPanel.scrollTop = 0;
+    help.setAttribute('aria-expanded', String(open));
+  }
+  help.onclick = () => showControls(controlsPanel.hidden);
+  $('closeHelp').onclick = () => showControls(false);
   const drag = tr('拖动转向', 'Drag to look');
   const mouse = canLock ? tr('点击画面用鼠标转向', 'Click to look around') : drag;
   const controls = small
     ? tr('左手移动 · 拖动画面转向', 'Joystick to move · Drag to look')
-    : mouse + tr(' · WASD 移动 · Shift 快走 · M 地图', ' · WASD to move · Shift to walk faster · M for map');
+    : mouse + tr(' · WASD 移动 · M 地图 · ? 操作', ' · WASD to move · M for map · ? for controls');
   const unlock = tr('Esc 释放鼠标', 'Esc to release the mouse');
   panel.querySelector('small').textContent =
     tr(
@@ -165,6 +218,7 @@ export function guide({ player, keys, stick, visit, canvas, small, tr, en }) {
     hint.classList.add('fade');
   }
   function showHint(text, duration = 4000) {
+    if (!controlsPanel.hidden) return;
     clearTimeout(hintTimer);
     hint.textContent = text;
     hint.classList.remove('fade');
@@ -226,6 +280,7 @@ export function guide({ player, keys, stick, visit, canvas, small, tr, en }) {
   });
   function scenery(only) {
     if (only) {
+      showControls(false);
       release();
       dismiss();
       canvas.focus();
@@ -234,6 +289,7 @@ export function guide({ player, keys, stick, visit, canvas, small, tr, en }) {
   }
   const toggleScenery = () => scenery(!document.body.classList.contains('scenery'));
   function openMap() {
+    showControls(false);
     scenery(false);
     if (panel.open) {
       panel.close();
@@ -290,11 +346,19 @@ export function guide({ player, keys, stick, visit, canvas, small, tr, en }) {
       return;
     }
     if (panel.open) return;
+    if (e.code === 'Slash' || e.key === '?' || e.key === '？') {
+      e.preventDefault();
+      if (!e.repeat) showControls(controlsPanel.hidden);
+      return;
+    }
     if (e.code === 'KeyH' && !e.repeat) {
       toggleScenery();
       return;
     }
-    if (e.code === 'Escape') scenery(false);
+    if (e.code === 'Escape') {
+      showControls(false);
+      scenery(false);
+    }
     if (locked() && (e.code === 'Escape' || e.code === 'Tab')) clear();
     if (e.code === 'KeyF' && !e.repeat && !$('sit').hidden) {
       $('sit').click();
@@ -325,7 +389,7 @@ export function guide({ player, keys, stick, visit, canvas, small, tr, en }) {
         return;
       }
       canvas.focus();
-      showHint(unlock + tr(' · M 地图 · H 隐藏界面', ' · M for map · H to hide controls'));
+      showHint(unlock + tr(' · M 地图 · ? 操作', ' · M for map · ? for controls'));
     } else {
       keys.clear();
       scenery(false);
@@ -353,7 +417,7 @@ export function guide({ player, keys, stick, visit, canvas, small, tr, en }) {
   };
   canvas.onpointerup = async (e) => {
     if (e.pointerId !== looking?.id || looking.travel >= 4 || walking != null) return;
-    if (e.pointerType !== 'mouse') return toggleScenery();
+    if (e.pointerType !== 'mouse') return controlsPanel.hidden ? toggleScenery() : showControls(false);
     if (!canLock) return showHint(drag);
     try {
       await canvas.requestPointerLock();
